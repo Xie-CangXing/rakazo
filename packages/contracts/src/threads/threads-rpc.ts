@@ -249,7 +249,13 @@ export const threadsRpc = {
           displayedSeq: z.number().int().nonnegative().optional(),
         }),
       )
-      .output(z.object({ ok: z.literal(true), unreadAfterSeq: z.number().int().nullable() })),
+      .output(
+        z.object({
+          ok: z.literal(true),
+          unreadAfterSeq: z.number().int().nullable(),
+          unread: z.boolean().optional(),
+        }),
+      ),
     /** With `messageId`, the chat reads as unread from that message: the next open puts New above it. */
     markUnread: oc
       .input(threadTarget.and(z.object({ messageId: Id.optional() })))
@@ -305,9 +311,17 @@ export const threadsRpc = {
               .string()
               .regex(/^[a-fA-F0-9]{64,200}$/)
               .optional(),
+            voipAppId: z
+              .string()
+              .max(255)
+              .regex(/^[a-zA-Z0-9-]+(?:\.[a-zA-Z0-9-]+)+$/)
+              .optional(),
           })
           .refine((value) =>
             Boolean(value.expoToken || (value.platform === "ios" && value.voipToken)),
+          )
+          .refine(
+            (value) => !value.voipAppId || (value.platform === "ios" && Boolean(value.voipToken)),
           ),
       )
       .output(z.object({ ok: z.literal(true) })),
